@@ -102,7 +102,12 @@ export class SupabaseLeisureItemsRepository implements LeisureItemsRepository {
     const update: Database['public']['Tables']['leisure_items']['Update'] = {};
     if (patch.title !== undefined) update.title = patch.title;
     if (patch.description !== undefined) update.description = patch.description;
-    if (patch.status !== undefined) update.status = patch.status;
+    if (patch.status !== undefined) {
+      update.status = patch.status;
+      // archived_at follows the status, like plan entries' archive/unarchive:
+      // set when an item is archived, cleared when it leaves 'archived'.
+      update.archived_at = patch.status === 'archived' ? new Date().toISOString() : null;
+    }
     if (patch.coverImage !== undefined) update.cover_image = patch.coverImage;
     if (patch.tags !== undefined) update.tags = patch.tags;
     if (patch.priority !== undefined) update.priority = patch.priority;
