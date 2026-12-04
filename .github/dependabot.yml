@@ -17,6 +17,11 @@ updates:
       # migrating the backend to ESM.
       - dependency-name: '@nestjs/*'
         update-types: ['version-update:semver-major']
+      # Types must match the Node the code runs on: Node 22.x on Vercel
+      # (docs/deployment.md). Newer majors would let code use APIs that
+      # only fail at runtime. Bump together with the runtime.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: 'docker'
     directory: '/'
