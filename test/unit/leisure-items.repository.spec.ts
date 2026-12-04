@@ -218,6 +218,33 @@ describe('SupabaseLeisureItemsRepository.update', () => {
     expect(update).toHaveBeenCalledWith({ type: 'book', details: { pages: 10 } });
   });
 
+  it('stamps archived_at when the status becomes archived', async () => {
+    const maybeSingle = vi.fn(() => Promise.resolve({ data: buildItemRow(), error: null }));
+    const select = vi.fn(() => ({ maybeSingle }));
+    const eq = vi.fn(() => ({ select }));
+    const update = vi.fn((_values: Record<string, unknown>) => ({ eq }));
+    const repository = buildRepository({ from: () => ({ update }) });
+
+    await repository.update('token', 'item-1', { status: 'archived' });
+
+    const values = update.mock.calls[0]![0];
+    expect(values.status).toBe('archived');
+    expect(typeof values.archived_at).toBe('string');
+    expect(Number.isNaN(Date.parse(values.archived_at as string))).toBe(false);
+  });
+
+  it('clears archived_at when the status leaves archived', async () => {
+    const maybeSingle = vi.fn(() => Promise.resolve({ data: buildItemRow(), error: null }));
+    const select = vi.fn(() => ({ maybeSingle }));
+    const eq = vi.fn(() => ({ select }));
+    const update = vi.fn(() => ({ eq }));
+    const repository = buildRepository({ from: () => ({ update }) });
+
+    await repository.update('token', 'item-1', { status: 'backlog' });
+
+    expect(update).toHaveBeenCalledWith({ status: 'backlog', archived_at: null });
+  });
+
   it('returns null when no row matched', async () => {
     const maybeSingle = vi.fn(() => Promise.resolve({ data: null, error: null }));
     const select = vi.fn(() => ({ maybeSingle }));
