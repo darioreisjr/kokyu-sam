@@ -30,4 +30,11 @@ export enum ErrorCode {
   LEISURE_NOTE_NOT_FOUND = 'LEISURE_NOTE_NOT_FOUND',
   LEISURE_COLLECTION_NOT_FOUND = 'LEISURE_COLLECTION_NOT_FOUND',
   CORS_ORIGIN_FORBIDDEN = 'CORS_ORIGIN_FORBIDDEN',
+  // Generic codes for errors that are not an AppError (an HttpException
+  // thrown by Nest or a guard, or a body-parser error), picked by status
+  // in GlobalExceptionFilter.
+  FORBIDDEN = 'FORBIDDEN',
+  NOT_FOUND = 'NOT_FOUND',
+  PAYLOAD_TOO_LARGE = 'PAYLOAD_TOO_LARGE',
+  SERVICE_UNAVAILABLE = 'SERVICE_UNAVAILABLE',
 }

@@ -34,7 +34,46 @@ const TITLES_BY_CODE: Record<ErrorCode, string> = {
   [ErrorCode.LEISURE_NOTE_NOT_FOUND]: 'Leisure note not found',
   [ErrorCode.LEISURE_COLLECTION_NOT_FOUND]: 'Leisure collection not found',
   [ErrorCode.CORS_ORIGIN_FORBIDDEN]: 'Origin not allowed',
+  [ErrorCode.FORBIDDEN]: 'Forbidden',
+  [ErrorCode.NOT_FOUND]: 'Not found',
+  [ErrorCode.PAYLOAD_TOO_LARGE]: 'Payload too large',
+  [ErrorCode.SERVICE_UNAVAILABLE]: 'Service unavailable',
 };
+
+/** Code for an error that is not an AppError, by its HTTP status. */
+const CODES_BY_STATUS: Partial<Record<number, ErrorCode>> = {
+  [HttpStatus.UNAUTHORIZED]: ErrorCode.AUTH_REQUIRED,
+  [HttpStatus.FORBIDDEN]: ErrorCode.FORBIDDEN,
+  [HttpStatus.NOT_FOUND]: ErrorCode.NOT_FOUND,
+  [HttpStatus.PAYLOAD_TOO_LARGE]: ErrorCode.PAYLOAD_TOO_LARGE,
+  [HttpStatus.TOO_MANY_REQUESTS]: ErrorCode.RATE_LIMITED,
+  [HttpStatus.SERVICE_UNAVAILABLE]: ErrorCode.SERVICE_UNAVAILABLE,
+};
+
+const GENERIC_INTERNAL_DETAIL = 'An unexpected error occurred.';
+
+/**
+ * A client error from Express middleware (body-parser and the
+ * http-errors it throws: body too large, malformed JSON...). `expose`
+ * is http-errors' own flag for "the message is safe to show the client".
+ */
+interface ExposedHttpError {
+  status: number;
+  message: string;
+  expose: true;
+}
+
+function isExposedClientError(exception: unknown): exception is ExposedHttpError {
+  if (typeof exception !== 'object' || exception === null) return false;
+  const { status, expose, message } = exception as Record<string, unknown>;
+  return (
+    expose === true &&
+    typeof message === 'string' &&
+    typeof status === 'number' &&
+    status >= 400 &&
+    status < 500
+  );
+}
 
 /**
  * Translates every thrown error into a Problem-Details-shaped response.
@@ -97,26 +136,41 @@ export class GlobalExceptionFilter implements ExceptionFilter {
 
     if (exception instanceof HttpException) {
       const status: HttpStatus = exception.getStatus();
-      const code =
-        status === HttpStatus.TOO_MANY_REQUESTS
-          ? ErrorCode.RATE_LIMITED
-          : ErrorCode.VALIDATION_ERROR;
       const response = exception.getResponse();
       const detail =
         typeof response === 'string'
           ? response
           : ((response as { message?: string | string[] }).message ?? exception.message);
-      return {
-        status,
-        code,
-        detail: Array.isArray(detail) ? detail.join(', ') : detail,
-      };
+      return this.byStatus(status, Array.isArray(detail) ? detail.join(', ') : detail);
+    }
+
+    if (isExposedClientError(exception)) {
+      return this.byStatus(exception.status, exception.message);
     }
 
     return {
       status: HttpStatus.INTERNAL_SERVER_ERROR,
       code: ErrorCode.INTERNAL_ERROR,
-      detail: 'An unexpected error occurred.',
+      detail: GENERIC_INTERNAL_DETAIL,
     };
+  }
+
+  /**
+   * Picks the code for a status that did not come with one (anything but
+   * an AppError). Other 4xx stay VALIDATION_ERROR, as before; other 5xx
+   * become INTERNAL_ERROR, and their message is not forwarded.
+   */
+  private byStatus(
+    status: number,
+    detail: string,
+  ): { status: number; code: ErrorCode; detail: string } {
+    const code = CODES_BY_STATUS[status];
+    if (code) return { status, code, detail };
+
+    if (status >= 500) {
+      return { status, code: ErrorCode.INTERNAL_ERROR, detail: GENERIC_INTERNAL_DETAIL };
+    }
+
+    return { status, code: ErrorCode.VALIDATION_ERROR, detail };
   }
 }

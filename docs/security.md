@@ -8,22 +8,37 @@
 
 ## Mapeamento de status code
 
-| Status | Uso |
-| --- | --- |
-| 200 | leitura com sucesso |
-| 201 | criação de recurso (módulos futuros) |
-| 400 | erro de validação |
-| 401 | autenticação ausente/inválida/expirada |
-| 403 | autenticado, mas não autorizado |
-| 404 | recurso não encontrado |
-| 409 | conflito |
-| 422 | erro de validação de domínio |
-| 429 | rate limit |
-| 500 | erro inesperado |
+| Status | Uso                                            |
+| ------ | ---------------------------------------------- |
+| 200    | leitura com sucesso                            |
+| 201    | criação de recurso (módulos futuros)           |
+| 400    | erro de validação                              |
+| 401    | autenticação ausente/inválida/expirada         |
+| 403    | autenticado, mas não autorizado                |
+| 404    | recurso não encontrado                         |
+| 409    | conflito                                       |
+| 413    | body acima do limite (100kb)                   |
+| 422    | erro de validação de domínio                   |
+| 429    | rate limit                                     |
+| 500    | erro inesperado                                |
+| 503    | dependência indisponível (`/api/health/ready`) |
 
 ## Códigos de erro estáveis
 
-`AUTH_REQUIRED`, `TOKEN_INVALID`, `TOKEN_EXPIRED`, `INVALID_CREDENTIALS`, `EMAIL_NOT_CONFIRMED`, `USERNAME_TAKEN`, `VALIDATION_ERROR`, `PROFILE_NOT_FOUND`, `RATE_LIMITED`, `INTERNAL_ERROR`, `PROFILE_SETUP_REQUIRED`, `USERNAME_INVALID`, `BIRTH_DATE_INVALID`, `AGE_REQUIREMENT_NOT_MET`, `PROFILE_VALIDATION_ERROR`, `AVATAR_INVALID`, `AVATAR_TOO_LARGE` — ver `src/common/errors/error-codes.ts`. Nunca renomear sem versionar a API. Detalhes do onboarding de perfil (`PROFILE_SETUP_REQUIRED` + `redirectTo`, mapeamento de `23505`/`KO001`) em [profile-onboarding.md](profile-onboarding.md).
+`AUTH_REQUIRED`, `TOKEN_INVALID`, `TOKEN_EXPIRED`, `INVALID_CREDENTIALS`, `EMAIL_NOT_CONFIRMED`, `USERNAME_TAKEN`, `VALIDATION_ERROR`, `PROFILE_NOT_FOUND`, `RATE_LIMITED`, `INTERNAL_ERROR`, `PROFILE_SETUP_REQUIRED`, `USERNAME_INVALID`, `BIRTH_DATE_INVALID`, `AGE_REQUIREMENT_NOT_MET`, `PROFILE_VALIDATION_ERROR`, `AVATAR_INVALID`, `AVATAR_TOO_LARGE`, `FORBIDDEN`, `NOT_FOUND`, `PAYLOAD_TOO_LARGE`, `SERVICE_UNAVAILABLE` (lista completa em `src/common/errors/error-codes.ts`). Nunca renomear sem versionar a API. Detalhes do onboarding de perfil (`PROFILE_SETUP_REQUIRED` + `redirectTo`, mapeamento de `23505`/`KO001`) em [profile-onboarding.md](profile-onboarding.md).
+
+Um erro que não é `AppError` (uma `HttpException` do Nest ou de um guard, ou um erro 4xx do body-parser) não traz código próprio. Nesse caso, o `GlobalExceptionFilter` escolhe o código pelo status:
+
+| Status                                    | Código                                    |
+| ----------------------------------------- | ----------------------------------------- |
+| 401                                       | `AUTH_REQUIRED`                           |
+| 403                                       | `FORBIDDEN`                               |
+| 404 (inclusive rota inexistente)          | `NOT_FOUND`                               |
+| 413                                       | `PAYLOAD_TOO_LARGE`                       |
+| 429                                       | `RATE_LIMITED`                            |
+| 503                                       | `SERVICE_UNAVAILABLE`                     |
+| outros 4xx (400, 422, JSON malformado...) | `VALIDATION_ERROR`                        |
+| outros 5xx                                | `INTERNAL_ERROR`, sem repassar a mensagem |
 
 Nenhuma resposta de erro inclui stack trace, SQL, detalhes internos do Supabase, variáveis de ambiente ou paths locais — `GlobalExceptionFilter` reduz qualquer erro não mapeado a `INTERNAL_ERROR` genérico, logando o erro completo apenas no servidor.
 
