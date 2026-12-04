@@ -13,7 +13,7 @@ export const NAVIGATION_FEATURE_FLAGS: Readonly<Record<string, boolean>> = {
   respiracao: true,
   missoes: false,
   'ritmo-diario': false,
-  treinamento: false,
+  treinamento: true,
   nutricao: false,
   habitos: false,
   metas: false,
