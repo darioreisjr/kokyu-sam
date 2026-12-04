@@ -246,4 +246,36 @@ describe('Kokyu API (e2e)', () => {
     const response = await request(server()).get('/api/health');
     expect(response.headers['x-content-type-options']).toBe('nosniff');
   });
+
+  it.each(['/api/v1/does-not-exist', '/', '/favicon.ico'])(
+    'answers an unknown route (%s) with 404 NOT_FOUND Problem Details',
+    async (path) => {
+      const response = await request(server()).get(path);
+
+      expect(response.status).toBe(404);
+      expect(response.headers['content-type']).toMatch(/application\/json/);
+      expect(response.body).toMatchObject({ status: 404, code: 'NOT_FOUND', title: 'Not found' });
+    },
+  );
+
+  // The body is parsed before any guard runs, so these never reach auth.
+  it('answers a JSON body over the limit with 413 PAYLOAD_TOO_LARGE, not a 500', async () => {
+    const response = await request(server())
+      .post('/api/v1/leisure/items')
+      .set('Content-Type', 'application/json')
+      .send(JSON.stringify({ title: 'x'.repeat(200 * 1024) }));
+
+    expect(response.status).toBe(413);
+    expect(response.body).toMatchObject({ status: 413, code: 'PAYLOAD_TOO_LARGE' });
+  });
+
+  it('still answers malformed JSON with 400 VALIDATION_ERROR', async () => {
+    const response = await request(server())
+      .post('/api/v1/leisure/items')
+      .set('Content-Type', 'application/json')
+      .send('{bad');
+
+    expect(response.status).toBe(400);
+    expect((response.body as ErrorBody).code).toBe('VALIDATION_ERROR');
+  });
 });
