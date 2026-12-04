@@ -30,6 +30,7 @@ export type Database = {
           item_id: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           added_at?: string;
           collection_id: string;
@@ -68,6 +69,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           description?: string | null;
@@ -109,6 +111,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           archived_at?: string | null;
           cover_image?: string | null;
@@ -169,6 +172,7 @@ export type Database = {
           title: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           activity_type: string;
           completed_at: string;
@@ -222,6 +226,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           archived?: boolean;
           checklist_items?: NonNullable<Json>;
@@ -283,6 +288,7 @@ export type Database = {
           title: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           archived?: boolean;
           archived_at?: string | null;
@@ -337,6 +343,7 @@ export type Database = {
           plan_entry_id: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           completed_at?: string;
           id?: string;
@@ -380,6 +387,7 @@ export type Database = {
           updated_at: string;
           username: string | null;
         };
+        ComputedFields: never;
         Insert: {
           avatar_external_url?: string | null;
           avatar_path?: string | null;
